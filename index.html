@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caça às Formas Coloridas</title>
+<style>
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background-image: url('fundo.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: white;
+    text-align: center;
+}
+
+h1 { 
+    color: #fff; 
+    text-shadow: 2px 2px 5px black; 
+    margin-bottom: 20px;
+}
+
+#game {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.shape {
+    margin: 10px;
+    cursor: pointer;
+}
+
+#score { 
+    font-size: 20px; 
+    margin-top: 20px; 
+    color: yellow;
+    text-shadow: 1px 1px 2px black;
+}
+
+#target {
+    font-size: 28px; 
+    margin-top: 10px; 
+    font-weight: bold;
+    color: #00FFFF;
+    text-shadow: 2px 2px 4px black;
+}
+
+#restartBtn {
+    display: none;
+    margin-top: 20px;
+    padding: 10px 20px;
+    font-size: 18px;
+    cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<h1>Caça às Formas Coloridas</h1>
+<div id="target"><span id="targetShape">Círculo Azul</span></div>
+<div id="game"></div>
+<div id="score"></div>
+<button id="restartBtn">Reiniciar</button>
+
+<script>
+const shapes = ['círculo', 'quadrado', 'triângulo', 'retângulo', 'losango'];
+const colorsPT = ['vermelho', 'azul', 'verde', 'amarelo', 'roxo'];
+const colorMap = { 'vermelho': 'red', 'azul': 'blue', 'verde': 'green', 'amarelo': 'yellow', 'roxo': 'purple' };
+
+let playerName;
+let score = 0;
+let target = {};
+
+const gameDiv = document.getElementById('game');
+const targetShapeSpan = document.getElementById('targetShape');
+const scoreDiv = document.getElementById('score');
+const restartBtn = document.getElementById('restartBtn');
+
+function randomChoice(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function capitalize(word) {
+    return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+function askPlayerName() {
+    playerName = prompt("Qual é o seu nome?");
+    if (!playerName) playerName = "Jogador";
+    score = 0;
+    scoreDiv.textContent = `${playerName}, pontuação: ${score}`;
+    restartBtn.style.display = 'none';
+    newTarget();
+    createShapes();
+}
+
+function newTarget() {
+    target.shape = randomChoice(shapes);
+    target.color = randomChoice(colorsPT);
+    targetShapeSpan.textContent = `${capitalize(target.shape)} ${capitalize(target.color)}`;
+}
+
+function createShapes() {
+    gameDiv.innerHTML = '';
+    const targetPosition = Math.floor(Math.random() * 9);
+
+    for (let i = 0; i < 9; i++) {
+        let shapeType, colorPT;
+        if (i === targetPosition) {
+            shapeType = target.shape;
+            colorPT = target.color;
+        } else {
+            do {
+                shapeType = randomChoice(shapes);
+                colorPT = randomChoice(colorsPT);
+            } while (shapeType === target.shape && colorPT === target.color);
+        }
+
+        const color = colorMap[colorPT];
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("width", "100");
+        svg.setAttribute("height", "100");
+        svg.classList.add("shape");
+
+        let element;
+        if (shapeType === 'círculo') {
+            element = document.createElementNS(svgNS, "circle");
+            element.setAttribute("cx", 50);
+            element.setAttribute("cy", 50);
+            element.setAttribute("r", 40);
+            element.setAttribute("fill", color);
+        } else if (shapeType === 'quadrado') {
+            element = document.createElementNS(svgNS, "rect");
+            element.setAttribute("x", 10);
+            element.setAttribute("y", 10);
+            element.setAttribute("width", 80);
+            element.setAttribute("height", 80);
+            element.setAttribute("fill", color);
+        } else if (shapeType === 'retângulo') {
+            element = document.createElementNS(svgNS, "rect");
+            element.setAttribute("x", 10);
+            element.setAttribute("y", 20);
+            element.setAttribute("width", 80);
+            element.setAttribute("height", 60);
+            element.setAttribute("fill", color);
+        } else if (shapeType === 'losango') {
+            element = document.createElementNS(svgNS, "polygon");
+            element.setAttribute("points", "50,0 90,50 50,100 10,50");
+            element.setAttribute("fill", color);
+        } else if (shapeType === 'triângulo') {
+            element = document.createElementNS(svgNS, "polygon");
+            element.setAttribute("points", "50,0 0,100 100,100");
+            element.setAttribute("fill", color);
+        }
+
+        svg.appendChild(element);
+        svg.dataset.shape = shapeType;
+        svg.dataset.color = colorPT;
+        svg.addEventListener('click', checkClick);
+        gameDiv.appendChild(svg);
+    }
+}
+
+function checkClick(e) {
+    const clickedShape = e.currentTarget.dataset.shape;
+    const clickedColor = e.currentTarget.dataset.color;
+
+    if (clickedShape === target.shape && clickedColor === target.color) {
+        score++;
+        scoreDiv.textContent = `${playerName}, pontuação: ${score}`;
+        newTarget();
+        createShapes();
+    } else {
+        alert(`${playerName}, você errou! Sua pontuação final foi: ${score}`);
+        scoreDiv.textContent = `${playerName}, pontuação final: ${score}`;
+        gameDiv.innerHTML = '';
+        targetShapeSpan.textContent = '';
+        restartBtn.style.display = 'inline-block';
+    }
+}
+
+restartBtn.addEventListener('click', () => {
+    askPlayerName();
+});
+
+askPlayerName();
+</script>
+
+</body>
+</html>
